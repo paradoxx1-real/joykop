@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Koponen Clicker</title>
+<style>
+:root { --bg:#1e1e2f; --panel:#2a2a3a; --card:#363649; --row:#444459; --accent:#5555bb; --gold:#ffdc55; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:#fff; font:15px/1.4 system-ui, sans-serif; }
+button { width:100%; margin:4px 0; padding:10px; border:0; border-radius:8px; background:var(--accent); color:#fff; font:inherit; font-weight:600; cursor:pointer; transition:filter .15s; }
+button:hover:not(:disabled) { filter:brightness(1.2); }
+button:disabled { opacity:.45; cursor:default; }
+small, .dim { color:#aaa; font-size:13px; }
+h2 { margin:2px 0 10px; font-size:18px; }
+
+#top { position:sticky; top:0; z-index:10; display:flex; gap:18px; justify-content:center; flex-wrap:wrap; padding:12px; background:#2c2c3c; border-bottom:2px solid var(--accent); }
+#bank { user-select:none; touch-action:manipulation; }
+main { display:flex; min-height:calc(100vh - 50px); }
+#left { width:45%; padding:20px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+#right { width:55%; padding:18px; background:var(--panel); }
+#face { width:70%; max-width:260px; border-radius:20px; cursor:pointer; user-select:none; touch-action:manipulation; transition:transform .1s; }
+#face:active { transform:scale(.92); }
+
+.card { background:var(--card); padding:14px; border-radius:12px; margin-bottom:14px; }
+#left .card { width:90%; max-width:350px; }
+.row { background:var(--row); padding:10px; margin:8px 0; border-radius:9px; }
+.row small { display:block; }
+.stat { display:flex; justify-content:space-between; padding:4px 2px; }
+.bar { height:10px; margin:6px 0; background:#222; border-radius:6px; overflow:hidden; }
+.bar i { display:block; height:100%; background:linear-gradient(90deg, #6868ff, #b16cff); }
+.buy { display:flex; justify-content:space-between; align-items:center; text-align:left; }
+.buy small { color:#cfcfff; font-weight:400; }
+.buy .r { text-align:right; }
+#amt { display:flex; gap:6px; }
+#amt .sel { background:#8246bb; }
+.skin { display:flex; gap:12px; align-items:center; }
+.skin img { width:64px; height:64px; object-fit:cover; border-radius:10px; }
+.skin div { flex:1; }
+
+footer { padding:20px 12px 28px; text-align:center; font-size:13px; color:#aaa; background:#2c2c3c; border-top:2px solid var(--accent); }
+footer p { margin:3px 0; }
+
+.pop { position:fixed; z-index:50; pointer-events:none; font-size:22px; font-weight:700; color:var(--gold); animation:rise .8s forwards; }
+.pop.crit { color:#ff5c5c; }
+@keyframes rise { to { transform:translateY(-80px); opacity:0; } }
+#toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:100; padding:12px 20px; border-radius:10px; background:var(--accent); box-shadow:0 4px 20px #0008; opacity:0; pointer-events:none; transition:opacity .2s; }
+#toast.on { opacity:1; }
+#gold { position:fixed; z-index:60; width:64px; height:64px; padding:0; margin:0; border-radius:50%; background:radial-gradient(circle at 30% 30%, #fff3a0, #e0a800); color:#5a3d00; font-size:28px; animation:bob .8s infinite alternate; }
+@keyframes bob { to { transform:translateY(-10px) scale(1.08); } }
+#dog { position:fixed; z-index:90; width:120px; pointer-events:none; }
+#dev { display:none; position:fixed; top:60px; right:10px; z-index:99; width:220px; padding:14px; background:#111; border-radius:10px; }
+#dev.on { display:block; }
+
+@media (max-width:800px) {
+  main { flex-direction:column; }
+  #left, #right { width:100%; }
+  #left { min-height:320px; }
+}
+</style>
+</head>
+<body>
+
+<div id="top">
+  <span id="bank"><b id="coins">0</b> koponen</span>
+  <span><b id="ps">0</b>/sec</span>
+  <span id="fx">normal</span>
+  <span>prestige <b id="ptop">0</b></span>
+</div>
+
+<main>
+  <section id="left">
+    <h2>Koponen Clicker</h2>
+    <img id="face" alt="Koponen" draggable="false"
+      src="https://pbs.twimg.com/profile_images/1805225186213376000/XRYPINlS_400x400.jpg">
+    <h2 id="gain">+1</h2>
+    <p class="dim">click him, or hit space</p>
+    <div class="card" id="stats"></div>
+  </section>
+
+  <section id="right">
+    <div class="card">
+      <h2>Shop</h2>
+      <div id="amt">
+        <button data-n="1" class="sel">x1</button>
+        <button data-n="10">x10</button>
+        <button data-n="max">Max</button>
+      </div>
+      <div id="shop"></div>
+    </div>
+
+    <div class="card">
+      <h2>Abilities</h2>
+      <button id="boost">Boost</button>
+      <small>Doubles click power for 10s, 30s cooldown after that.</small>
+      <button id="snd">Sound</button>
+    </div>
+
+    <div class="card">
+      <h2>Daily reward</h2>
+      <p id="dtext" class="dim"></p>
+      <button id="daily">Claim</button>
+    </div>
+
+    <div class="card"><h2>Quests</h2><div id="quests"></div></div>
+    <div class="card"><h2>Skins</h2><div id="skins"></div></div>
+
+    <div class="card">
+      <h2>Prestige</h2>
+      <p class="dim">Reset coins and upgrades for a permanent +25% on everything you earn.</p>
+      <div class="stat"><span>Level</span><b id="pcount">0</b></div>
+      <div class="stat"><span>Bonus</span><b id="pmult">x1.00</b></div>
+      <div class="stat"><span>Cost</span><b id="pneed"></b></div>
+      <button id="prestige" style="background:#8246bb">Prestige</button>
+    </div>
+
+    <div class="card"><h2>Achievements</h2><div id="ach"></div></div>
+
+    <div class="card">
+      <h2>Save</h2>
+      <button id="save">Save now</button>
+      <button id="load">Reload last save</button>
+      <button id="export">Export to file</button>
+      <button id="import">Import from file</button>
+      <input type="file" id="file" accept=".json" hidden>
+      <small id="saved">Autosaves every 5 seconds.</small>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>85% made with love by humans for humans on earth</p>
+  <p>15% made by claude AI</p>
+  <p>thanks miska,julle</p>
+</footer>
+
+<button id="gold" hidden title="Catch it">K</button>
+<div id="toast"></div>
+<img id="dog" src="simo.png" alt="" hidden>
+
+<div id="dev">
+  <b>Dev</b>
+  <button data-d="1e5">+100K</button>
+  <button data-d="1e7">+10M</button>
+  <button data-d="1e10">+10B</button>
+  <button id="wipe">Wipe save</button>
+  <button id="devclose">Close</button>
+</div>
+
+<script>
+const KEY = 'koponen.save';
+const HOUR = 36e5;
+const FACE = $('face').src;
+function $(id) { return document.getElementById(id); }
+
+const shop = [
+  { id:'tap',  name:'Sharper clicks', base:10,    rate:1.5, click:1 },
+  { id:'bot',  name:'Intern',         base:50,    rate:1.7, auto:1 },
+  { id:'big',  name:'Big clicks',     base:500,   rate:1.8, click:10 },
+  { id:'farm', name:'Koponen farm',   base:1000,  rate:1.9, auto:10 },
+  { id:'luck', name:'Lucky streak',   base:2000,  rate:2.2, crit:1, max:25 },
+  { id:'lab',  name:'Math lab',       base:30000, rate:2.0, auto:150 },
+];
+
+// skins are just filters on the one image, so nothing else gets hotlinked
+const skinList = [
+  { name:'Default', css:'',                                              cost:0 },
+  { name:'Catboy',  css:'hue-rotate(300deg) saturate(1.6)',              cost:200 },
+  { name:'Cool',    css:'hue-rotate(180deg) contrast(1.2)',              cost:300 },
+  { name:'Black',   css:'grayscale(1) brightness(.45) contrast(1.4)',    cost:500 },
+  { name:'Golden',  css:'sepia(1) saturate(4) brightness(1.1)',          cost:5000 },
+  { name:'Alien',   css:'hue-rotate(90deg) saturate(2.2)',               cost:10000 },
+  { name:'Ghost',   css:'invert(1) grayscale(1) opacity(.8)',            cost:50000 },
+];
+
+const quests = [
+  { id:'click100',  name:'Beginner Clicker', desc:'Click 100 times',          goal:100,    reward:250,   val:() => g.clicks },
+  { id:'earn1000',  name:'Money Maker',      desc:'Earn 1,000 total',         goal:1e3,    reward:500,   val:() => g.total },
+  { id:'auto5',     name:'Automation',       desc:'Reach 5 per second',       goal:5,      reward:1000,  val:() => auto() },
+  { id:'click1000', name:'Click Master',     desc:'Click 1,000 times',        goal:1000,   reward:2500,  val:() => g.clicks },
+  { id:'crit50',    name:'Lucky',            desc:'Land 50 critical clicks',  goal:50,     reward:5000,  val:() => g.crits },
+  { id:'earn100k',  name:'Rich Koponen',     desc:'Earn 100,000 total',       goal:1e5,    reward:10000, val:() => g.total },
+  { id:'gold5',     name:'Gold digger',      desc:'Catch 5 golden Koponen',   goal:5,      reward:20000, val:() => g.golds },
+];
+
+const ach = [
+  ['steps',  'First steps',     'Earn 100 total',            () => g.total >= 100],
+  ['rich',   'Getting rich',    'Earn 1,000 total',          () => g.total >= 1e3],
+  ['mil',    'Millionaire',     'Earn 1 million total',      () => g.total >= 1e6],
+  ['addict', 'Click addict',    'Click 10,000 times',        () => g.clicks >= 1e4],
+  ['king',   'Automation king', 'Reach 100 per second',      () => auto() >= 100],
+  ['reborn', 'Reborn',          'Prestige once',             () => g.prestige >= 1],
+  ['legend', 'Legend',          'Earn 100 million total',    () => g.total >= 1e8],
+  ['rush',   'Gold rush',       'Catch 10 golden Koponen',   () => g.golds >= 10],
+  ['stack',  'Fully stacked',   'Own every upgrade',         () => shop.every(u => g.lv[u.id] > 0)],
+];
+
+const fresh = () => ({
+  coins:0, total:0, clicks:0, crits:0, golds:0, time:0,
+  lv: Object.fromEntries(shop.map(u => [u.id, 0])),
+  prestige:0, skin:0, owned:[0], quests:[], ach:[],
+  boostEnd:0, boostReady:0, frenzyEnd:0, lastDaily:0,
+  sound:true, egg:false, savedAt:Date.now(),
+});
+
+let g = fresh();
+let buyAmt = 1;
+let wiping = false;
+let away = 0;
+let toastTimer;
+
+const now = () => Date.now();
+const sumOf = (key, start) => shop.reduce((s, u) => s + (u[key] || 0) * g.lv[u.id], start);
+const power = () => sumOf('click', 1);
+const auto = () => sumOf('auto', 0);
+const critChance = () => sumOf('crit', 5) / 100;
+const mult = () => 1 + g.prestige * 0.25;
+const need = () => 1e6 * 2 ** g.prestige;
+const boosted = () => now() < g.boostEnd;
+const frenzy = () => now() < g.frenzyEnd ? 5 : 1;
+
+const suffix = ['', 'K', 'M', 'B', 'T', 'Q'];
+function fmt(n) {
+  if (!isFinite(n)) return '0';
+  let i = 0;
+  while (n >= 1000 && i < suffix.length - 1) { n /= 1000; i++; }
+  return i ? n.toFixed(2) + suffix[i] : Math.floor(n).toLocaleString();
+}
+
+function earn(n) {
+  if (!(n > 0) || !isFinite(n)) return;
+  g.coins += n;
+  g.total += n;
+}
+
+function say(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('on'), 2200);
+}
+
+let audio;
+function blip(freq) {
+  if (!g.sound) return;
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  const o = audio.createOscillator(), v = audio.createGain();
+  o.frequency.value = freq;
+  v.gain.value = 0.04;
+  o.connect(v);
+  v.connect(audio.destination);
+  o.start();
+  o.stop(audio.currentTime + 0.05);
+}
+
+function pop(x, y, text, crit) {
+  const el = document.createElement('div');
+  el.className = crit ? 'pop crit' : 'pop';
+  el.textContent = text;
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  document.body.append(el);
+  setTimeout(() => el.remove(), 800);
+}
+
+// only touch the dom when the markup actually changed, otherwise buttons get replaced mid-click
+function put(el, html) {
+  if (el._h === html) return;
+  el.innerHTML = html;
+  el._h = html;
+}
+
+function tap(x, y) {
+  const crit = Math.random() < critChance();
+  let n = power() * mult() * frenzy();
+  if (boosted()) n *= 2;
+  if (crit) { n *= 5; g.crits++; }
+  n = Math.floor(n);
+  earn(n);
+  g.clicks++;
+  pop(x, y, (crit ? 'CRIT +' : '+') + fmt(n), crit);
+  blip(crit ? 780 : 520);
+  draw();
+}
+
+// shop
+const cost = (u, n) => Math.floor(u.base * u.rate ** g.lv[u.id] * (u.rate ** n - 1) / (u.rate - 1));
+
+function maxAffordable(u) {
+  let n = 0;
+  while (n < 1000 && cost(u, n + 1) <= g.coins) n++;
+  return n;
+}
+
+function plan(u) {
+  const left = u.max ? u.max - g.lv[u.id] : Infinity;
+  const want = buyAmt === 'max' ? Math.max(1, maxAffordable(u)) : buyAmt;
+  const n = Math.min(left, want);
+  return { n, c: n > 0 ? cost(u, n) : 0 };
+}
+
+function buy(u) {
+  const { n, c } = plan(u);
+  if (n < 1 || g.coins < c) return;
+  g.coins -= c;
+  g.lv[u.id] += n;
+  draw();
+  save();
+}
+
+function buildShop() {
+  const desc = u => u.click ? `+${u.click} per click` : u.auto ? `+${u.auto} per second` : `+${u.crit}% crit chance`;
+  $('shop').innerHTML = shop.map(u => `
+    <button class="buy" data-id="${u.id}">
+      <span>${u.name}<small>${desc(u)}</small></span>
+      <span class="r">Lv <b class="lv"></b><br><b class="c"></b></span>
+    </button>`).join('');
+}
+
+function drawShop() {
+  document.querySelectorAll('#shop .buy').forEach(b => {
+    const u = shop.find(x => x.id === b.dataset.id);
+    const { n, c } = plan(u);
+    b.querySelector('.lv').textContent = g.lv[u.id] + (u.max ? '/' + u.max : '');
+    b.querySelector('.c').textContent = n < 1 ? 'maxed' : fmt(c) + (n > 1 ? ` (x${n})` : '');
+    b.disabled = n < 1 || g.coins < c;
+  });
+}
+
+// abilities and rewards
+function boost() {
+  if (now() < g.boostReady) return;
+  g.boostEnd = now() + 10000;
+  g.boostReady = now() + 40000;
+  draw();
+}
+
+function daily() {
+  if (now() - g.lastDaily < 24 * HOUR) return;
+  const r = 500 + 100 * g.prestige;
+  earn(r);
+  g.lastDaily = now();
+  say('Daily reward: ' + fmt(r));
+  draw();
+  save();
+}
+
+function claim(id) {
+  const q = quests.find(x => x.id === id);
+  if (!q || g.quests.includes(id) || q.val() < q.goal) return;
+  g.quests.push(id);
+  earn(q.reward);
+  say('Quest done, +' + fmt(q.reward));
+  draw();
+  save();
+}
+
+function pickSkin(i) {
+  const s = skinList[i];
+  if (!g.owned.includes(i)) {
+    if (g.coins < s.cost) return say('Not enough koponen');
+    g.coins -= s.cost;
+    g.owned.push(i);
+  }
+  g.skin = i;
+  draw();
+  save();
+}
+
+function ascend() {
+  if (g.coins < need()) return say('You need ' + fmt(need()) + ' koponen');
+  if (!confirm('Prestige? Coins and upgrades reset. Skins, quests, achievements and the bonus stay.')) return;
+  g.prestige++;
+  g.coins = 0;
+  shop.forEach(u => g.lv[u.id] = 0);
+  g.boostEnd = g.boostReady = g.frenzyEnd = 0;
+  say('Prestige ' + g.prestige);
+  draw();
+  save();
+}
+
+function checkAch() {
+  ach.forEach(([id, name, , ok]) => {
+    if (g.ach.includes(id) || !ok()) return;
+    g.ach.push(id);
+    earn(100);
+    say('Achievement: ' + name);
+  });
+}
+
+// golden koponen, shows up every 45 to 120 seconds and sticks around for 8
+function scheduleGold() {
+  setTimeout(() => {
+    const el = $('gold');
+    el.style.left = 10 + Math.random() * 75 + 'vw';
+    el.style.top = 15 + Math.random() * 65 + 'vh';
+    el.hidden = false;
+    setTimeout(() => { el.hidden = true; scheduleGold(); }, 8000);
+  }, 45000 + Math.random() * 75000);
+}
+
+function catchGold() {
+  $('gold').hidden = true;
+  g.golds++;
+  if (Math.random() < 0.5) {
+    const n = Math.floor(Math.max(200, auto() * mult() * 90));
+    earn(n);
+    say('Golden Koponen! +' + fmt(n));
+  } else {
+    g.frenzyEnd = now() + 12000;
+    say('Frenzy! x5 for 12 seconds');
+  }
+  draw();
+}
+
+function dog() {
+  const d = $('dog');
+  d.hidden = false;
+  const iv = setInterval(() => {
+    d.style.left = Math.random() * (innerWidth - 120) + 'px';
+    d.style.top = Math.random() * (innerHeight - 120) + 'px';
+  }, 150);
+  setTimeout(() => { clearInterval(iv); d.hidden = true; }, 30000);
+  say('Simo has entered the chat');
+}
+
+// drawing
+function draw() {
+  checkAch();
+  const t = now();
+
+  $('coins').textContent = fmt(g.coins);
+  $('ps').textContent = fmt(auto() * mult() * frenzy());
+  $('ptop').textContent = $('pcount').textContent = g.prestige;
+  $('pmult').textContent = 'x' + mult().toFixed(2);
+  $('pneed').textContent = fmt(need());
+  $('gain').textContent = '+' + fmt(power() * mult() * frenzy() * (boosted() ? 2 : 1)) + ' per click';
+  $('snd').textContent = 'Sound: ' + (g.sound ? 'on' : 'off');
+  $('face').style.filter = skinList[g.skin].css;
+
+  const secs = ms => Math.ceil(ms / 1000);
+  const tags = [];
+  const b = $('boost');
+  if (t < g.frenzyEnd) tags.push('frenzy ' + secs(g.frenzyEnd - t) + 's');
+  if (t < g.boostEnd) {
+    tags.push('boost ' + secs(g.boostEnd - t) + 's');
+    b.textContent = 'Boost active, ' + secs(g.boostEnd - t) + 's';
+  } else if (t < g.boostReady) {
+    tags.push('cooldown');
+    b.textContent = 'Cooldown, ' + secs(g.boostReady - t) + 's';
+  } else {
+    b.textContent = 'Activate x2 boost';
+  }
+  b.disabled = t < g.boostReady;
+  $('fx').textContent = tags.join(' / ') || 'normal';
+
+  const left = 24 * HOUR - (t - g.lastDaily);
+  $('daily').disabled = left > 0;
+  $('dtext').textContent = 'Reward: ' + fmt(500 + 100 * g.prestige) + ' koponen. ' +
+    (left > 0 ? `Next in ${Math.floor(left / HOUR)}h ${Math.floor(left % HOUR / 6e4)}m` : 'Ready!');
+
+  drawShop();
+
+  const rows = [
+    ['Total clicks', fmt(g.clicks)],
+    ['Total earned', fmt(g.total)],
+    ['Crits', fmt(g.crits)],
+    ['Crit chance', Math.round(critChance() * 100) + '%'],
+    ['Per click', fmt(power() * mult())],
+    ['Per second', fmt(auto() * mult())],
+    ['Golden caught', g.golds],
+    ['Play time', Math.floor(g.time / 60) + 'm ' + Math.floor(g.time % 60) + 's'],
+    ['Last offline gain', away ? '+' + fmt(away) : '0'],
+  ];
+  put($('stats'), '<h2>Stats</h2>' + rows.map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join(''));
+
+  put($('quests'), quests.map(q => {
+    const v = Math.min(q.val(), q.goal);
+    const done = v >= q.goal, got = g.quests.includes(q.id);
+    return `<div class="row"><b>${q.name}</b><small>${q.desc}</small>
+      <div class="bar"><i style="width:${v / q.goal * 100}%"></i></div>
+      <small>${fmt(v)} / ${fmt(q.goal)}, reward ${fmt(q.reward)}</small>
+      <button data-q="${q.id}" ${done && !got ? '' : 'disabled'}>${got ? 'Claimed' : done ? 'Claim' : 'In progress'}</button></div>`;
+  }).join(''));
+
+  put($('skins'), skinList.map((s, i) => {
+    const label = !g.owned.includes(i) ? 'Buy ' + fmt(s.cost) : g.skin === i ? 'Equipped' : 'Equip';
+    return `<div class="row skin"><img src="${FACE}" style="filter:${s.css}" alt="">
+      <div><b>${s.name} Koponen</b><button data-s="${i}">${label}</button></div></div>`;
+  }).join(''));
+
+  put($('ach'), ach.map(([id, name, desc]) => {
+    const got = g.ach.includes(id);
+    return `<div class="row"><b>${got ? '[x]' : '[ ]'} ${name}</b><small>${desc}</small></div>`;
+  }).join(''));
+
+  if (g.coins >= 1e6 && !g.egg) { g.egg = true; dog(); }
+}
+
+// saving
+function save() {
+  if (wiping) return;
+  g.savedAt = now();
+  try {
+    localStorage.setItem(KEY, JSON.stringify(g));
+    $('saved').textContent = 'Saved ' + new Date().toLocaleTimeString();
+  } catch (e) {
+    $('saved').textContent = 'Could not save';
+  }
+}
+
+function load(raw) {
+  let s;
+  try { s = JSON.parse(raw); } catch (e) { return false; }
+  if (!s || typeof s !== 'object') return false;
+  const d = fresh();
+  for (const k in d) {
+    if (s[k] == null || typeof s[k] !== typeof d[k]) continue;
+    if (typeof d[k] === 'number' && !isFinite(s[k])) continue;
+    d[k] = s[k];
+  }
+  shop.forEach(u => d.lv[u.id] = Math.max(0, Math.floor(+d.lv[u.id]) || 0));
+  if (!d.owned.includes(d.skin)) d.skin = 0;
+  g = d;
+  return true;
+}
+
+function exportSave() {
+  save();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(g, null, 2)], { type:'application/json' }));
+  a.download = 'koponen-save.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// events
+$('face').addEventListener('click', e => tap(e.clientX, e.clientY));
+$('gold').addEventListener('click', catchGold);
+$('boost').addEventListener('click', boost);
+$('daily').addEventListener('click', daily);
+$('prestige').addEventListener('click', ascend);
+$('snd').addEventListener('click', () => { g.sound = !g.sound; draw(); save(); });
+$('save').addEventListener('click', () => { save(); say('Saved'); });
+$('export').addEventListener('click', exportSave);
+$('import').addEventListener('click', () => $('file').click());
+
+$('load').addEventListener('click', () => {
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) {}
+  say(raw && load(raw) ? 'Save loaded' : 'Nothing to load');
+  draw();
+});
+
+$('file').addEventListener('change', e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  f.text().then(txt => {
+    if (!load(txt)) return say('That is not a valid save');
+    save();
+    draw();
+    say('Save imported');
+  });
+});
+
+$('amt').addEventListener('click', e => {
+  const v = e.target.dataset.n;
+  if (!v) return;
+  buyAmt = v === 'max' ? v : +v;
+  document.querySelectorAll('#amt button').forEach(b => b.classList.toggle('sel', b === e.target));
+  draw();
+});
+
+$('shop').addEventListener('click', e => {
+  const b = e.target.closest('.buy');
+  if (b) buy(shop.find(u => u.id === b.dataset.id));
+});
+$('quests').addEventListener('click', e => { if (e.target.dataset.q) claim(e.target.dataset.q); });
+$('skins').addEventListener('click', e => { if (e.target.dataset.s) pickSkin(+e.target.dataset.s); });
+
+$('dev').addEventListener('click', e => {
+  if (e.target.dataset.d) { earn(+e.target.dataset.d); draw(); }
+});
+$('wipe').addEventListener('click', () => {
+  if (!confirm('Delete your save?')) return;
+  wiping = true;
+  localStorage.removeItem(KEY);
+  location.reload();
+});
+
+// five quick taps on the coin counter toggles the dev menu, for touch screens
+let devTaps = 0, devTimer;
+$('bank').addEventListener('click', () => {
+  clearTimeout(devTimer);
+  devTimer = setTimeout(() => devTaps = 0, 1000);
+  if (++devTaps < 5) return;
+  devTaps = 0;
+  $('dev').classList.toggle('on');
+});
+$('devclose').addEventListener('click', () => $('dev').classList.remove('on'));
+
+document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.blur(); });
+
+addEventListener('keydown', e => {
+  if (e.code === 'Space' && e.target === document.body) {
+    e.preventDefault();
+    if (e.repeat) return;
+    const r = $('face').getBoundingClientRect();
+    tap(r.left + r.width / 2, r.top + r.height / 2);
+  } else if (e.code === 'Backquote') {
+    $('dev').classList.toggle('on');
+  }
+});
+
+addEventListener('pagehide', save);
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+
+// boot
+let raw = null;
+try { raw = localStorage.getItem(KEY); } catch (e) {}
+if (raw && load(raw)) {
+  const secs = Math.min(8 * 3600, (now() - g.savedAt) / 1000);
+  away = Math.floor(secs * auto() * mult() * 0.5);
+  if (away > 0) {
+    earn(away);
+    setTimeout(() => say('Welcome back, +' + fmt(away) + ' while you were gone'), 400);
+  }
+}
+
+buildShop();
+draw();
+scheduleGold();
+setInterval(save, 5000);
+
+let last = now();
+setInterval(() => {
+  const t = now(), dt = Math.min((t - last) / 1000, 60);
+  last = t;
+  earn(auto() * mult() * frenzy() * dt);
+  g.time += dt;
+  draw();
+}, 250);
+</script>
+</body>
+</html>
