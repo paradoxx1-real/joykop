@@ -37,6 +37,8 @@ main { display:flex; min-height:calc(100vh - 50px); }
 .skin { display:flex; gap:12px; align-items:center; }
 .skin img { width:64px; height:64px; object-fit:cover; border-radius:10px; }
 .skin div { flex:1; }
+#pet { margin:4px 0 14px; text-align:center; }
+#pet img { display:block; width:84px; height:84px; margin:0 auto 4px; object-fit:cover; border-radius:14px; }
 
 footer { padding:20px 12px 28px; text-align:center; font-size:13px; color:#aaa; background:#2c2c3c; border-top:2px solid var(--accent); }
 footer p { margin:3px 0; }
@@ -75,6 +77,10 @@ footer p { margin:3px 0; }
       src="https://pbs.twimg.com/profile_images/1805225186213376000/XRYPINlS_400x400.jpg">
     <h2 id="gain">+1</h2>
     <p class="dim">click him, or hit space</p>
+    <div id="pet" hidden>
+      <img src="simo.png" alt="Simo">
+      <small>Simo is clicking for you</small>
+    </div>
     <div class="card" id="stats"></div>
   </section>
 
@@ -87,6 +93,10 @@ footer p { margin:3px 0; }
         <button data-n="max">Max</button>
       </div>
       <div id="shop"></div>
+      <button id="petbuy" class="buy">
+        <span>Simo, the pet<small>Clicks for you once a second</small></span>
+        <span class="r" id="petcost">300</span>
+      </button>
     </div>
 
     <div class="card">
@@ -200,7 +210,7 @@ const fresh = () => ({
   lv: Object.fromEntries(shop.map(u => [u.id, 0])),
   prestige:0, skin:0, owned:[0], quests:[], ach:[],
   boostEnd:0, boostReady:0, frenzyEnd:0, lastDaily:0,
-  sound:true, egg:false, savedAt:Date.now(),
+  sound:true, egg:false, pet:false, savedAt:Date.now(),
 });
 
 let g = fresh();
@@ -271,17 +281,50 @@ function put(el, html) {
   el._h = html;
 }
 
-function tap(x, y) {
+function clickGain() {
   const crit = Math.random() < critChance();
   let n = power() * mult() * frenzy();
   if (boosted()) n *= 2;
   if (crit) { n *= 5; g.crits++; }
-  n = Math.floor(n);
+  return { n: Math.floor(n), crit };
+}
+
+function tap(x, y) {
+  const { n, crit } = clickGain();
   earn(n);
   g.clicks++;
   pop(x, y, (crit ? 'CRIT +' : '+') + fmt(n), crit);
   blip(crit ? 780 : 520);
   draw();
+}
+
+// simo the pet
+const PET_COST = 300;
+let petTime = 0;
+
+function petTap(times) {
+  let sum = 0, crit = false;
+  for (let i = 0; i < times; i++) {
+    const c = clickGain();
+    sum += c.n;
+    crit = crit || c.crit;
+  }
+  earn(sum);
+  g.clicks += times;
+  if (document.hidden) return;
+  const img = $('pet').firstElementChild;
+  const r = img.getBoundingClientRect();
+  img.animate([{ transform:'translateY(0)' }, { transform:'translateY(-14px)' }, { transform:'translateY(0)' }], 300);
+  pop(r.left + r.width / 2, r.top, (crit ? 'CRIT +' : '+') + fmt(sum), crit);
+}
+
+function buyPet() {
+  if (g.pet || g.coins < PET_COST) return;
+  g.coins -= PET_COST;
+  g.pet = true;
+  say('Simo joined the team');
+  draw();
+  save();
 }
 
 // shop
@@ -370,7 +413,7 @@ function pickSkin(i) {
 
 function ascend() {
   if (g.coins < need()) return say('You need ' + fmt(need()) + ' koponen');
-  if (!confirm('Prestige? Coins and upgrades reset. Skins, quests, achievements and the bonus stay.')) return;
+  if (!confirm('Prestige? Coins and upgrades reset. Skins, Simo, quests, achievements and the bonus stay.')) return;
   g.prestige++;
   g.coins = 0;
   shop.forEach(u => g.lv[u.id] = 0);
@@ -462,6 +505,10 @@ function draw() {
 
   drawShop();
 
+  $('pet').hidden = !g.pet;
+  $('petbuy').disabled = g.pet || g.coins < PET_COST;
+  $('petcost').textContent = g.pet ? 'Owned' : fmt(PET_COST);
+
   const rows = [
     ['Total clicks', fmt(g.clicks)],
     ['Total earned', fmt(g.total)],
@@ -541,6 +588,7 @@ $('gold').addEventListener('click', catchGold);
 $('boost').addEventListener('click', boost);
 $('daily').addEventListener('click', daily);
 $('prestige').addEventListener('click', ascend);
+$('petbuy').addEventListener('click', buyPet);
 $('snd').addEventListener('click', () => { g.sound = !g.sound; draw(); save(); });
 $('save').addEventListener('click', () => { save(); say('Saved'); });
 $('export').addEventListener('click', exportSave);
@@ -640,6 +688,11 @@ setInterval(() => {
   last = t;
   earn(auto() * mult() * frenzy() * dt);
   g.time += dt;
+  if (g.pet) {
+    petTime += dt;
+    const n = Math.floor(petTime);
+    if (n > 0) { petTime -= n; petTap(n); }
+  }
   draw();
 }, 250);
 </script>
