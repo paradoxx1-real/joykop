@@ -322,7 +322,7 @@ function buyPet() {
   if (g.pet || g.coins < PET_COST) return;
   g.coins -= PET_COST;
   g.pet = true;
-  say('Simo joined the team');
+  say('No one joined the team');
   draw();
   save();
 }
