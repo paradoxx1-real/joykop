@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Koponen Clicker</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Permanent+Marker&family=Press+Start+2P&family=Playfair+Display:wght@900&display=swap">
+<style>
+[hidden] { display:none !important; }
+:root {
+  --accent:#7c6cff; --accent2:#c06cff; --blur:18px;
+  --text:#f2f2ff; --dim:#9a9ab8; --line:rgba(255,255,255,.09);
+  --card:rgba(255,255,255,.055); --row:rgba(255,255,255,.06); --ease:cubic-bezier(.2,.8,.2,1);
+}
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; color:var(--text); font:15px/1.45 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background:radial-gradient(1100px 650px at 12% -10%, #2d2560, transparent 60%), radial-gradient(900px 600px at 100% 8%, #3b1f50, transparent 55%), #12121f;
+  background-attachment:fixed; }
+b, .stat { font-variant-numeric:tabular-nums; }
+small, .dim { color:var(--dim); font-size:13px; }
+h2 { margin:0; }
+
+button { width:100%; margin:4px 0; padding:11px 14px; border:0; border-radius:12px; color:#fff; font:inherit; font-weight:600; cursor:pointer;
+  background:linear-gradient(135deg, var(--accent), var(--accent2));
+  box-shadow:0 6px 18px -8px var(--accent), inset 0 1px 0 rgba(255,255,255,.25);
+  transition:transform .15s var(--ease), filter .15s, box-shadow .15s; }
+button:hover:not(:disabled) { filter:brightness(1.12); transform:translateY(-1px); }
+button:active:not(:disabled) { transform:scale(.98); }
+button:disabled { opacity:.4; cursor:default; box-shadow:none; filter:saturate(.5); }
+button:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+
+#bg { position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; }
+#bg i { position:absolute; width:46vmax; height:46vmax; border-radius:50%; filter:blur(70px); opacity:.28; animation:drift 22s ease-in-out infinite alternate; }
+#bg i:nth-child(1) { background:var(--accent); top:-12vmax; left:-10vmax; }
+#bg i:nth-child(2) { background:var(--accent2); right:-14vmax; top:18vmax; animation-delay:-8s; }
+#bg i:nth-child(3) { background:#2fd0c0; left:20vmax; bottom:-22vmax; opacity:.2; animation-delay:-14s; }
+@keyframes drift { to { transform:translate(6vmax, -4vmax) scale(1.12); } }
+
+#top { position:sticky; top:0; z-index:10; display:flex; gap:10px; justify-content:center; align-items:center; flex-wrap:wrap; padding:10px 14px;
+  background:rgba(18,18,31,.65); backdrop-filter:blur(14px) saturate(160%); -webkit-backdrop-filter:blur(14px) saturate(160%); border-bottom:1px solid var(--line); }
+#top > span { padding:6px 14px; border-radius:999px; background:var(--row); border:1px solid var(--line); white-space:nowrap; }
+#bank { user-select:none; touch-action:manipulation; }
+#bank b { font-size:20px; }
+#top button { width:auto; margin:0; padding:7px 16px; }
+
+main { display:flex; max-width:1200px; min-height:calc(100vh - 56px); margin:0 auto; }
+#left { width:44%; padding:36px 20px 20px; display:flex; flex-direction:column; align-items:center; text-align:center;
+  position:sticky; top:56px; align-self:flex-start; height:calc(100vh - 56px); overflow-y:auto; }
+#right { width:56%; padding:24px 20px 24px 8px; }
+#left > h2:first-child { margin-bottom:20px; font-size:28px; font-weight:800; letter-spacing:-.02em;
+  background:linear-gradient(135deg, #fff, var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+#face { width:68%; max-width:250px; aspect-ratio:1; object-fit:cover; border-radius:32px; cursor:pointer; user-select:none; touch-action:manipulation;
+  box-shadow:0 0 0 1px rgba(255,255,255,.15), 0 24px 60px -16px var(--accent), 0 0 80px -20px var(--accent2);
+  transition:transform .12s var(--ease); }
+#face:hover { transform:scale(1.03); }
+#face:active { transform:scale(.93); }
+#gain { margin:20px 0 2px; font-size:22px; font-weight:700; }
+
+.card { position:relative; padding:18px; margin-bottom:16px; border-radius:20px; background:var(--card); border:1px solid var(--line); box-shadow:0 10px 30px -18px #000; }
+.card > h2 { margin-bottom:12px; font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); }
+#left .card { width:100%; max-width:360px; margin:16px 0 0; }
+.row { margin:8px 0; padding:12px; border-radius:14px; background:var(--row); border:1px solid var(--line); }
+.row small { display:block; }
+.ach { opacity:.5; }
+.ach.got { opacity:1; border-color:var(--accent); }
+.stat { display:flex; justify-content:space-between; padding:5px 2px; }
+.stat span { color:var(--dim); }
+.bar { height:8px; margin:8px 0; border-radius:99px; background:rgba(0,0,0,.35); overflow:hidden; }
+.bar i { display:block; height:100%; border-radius:99px; background:linear-gradient(90deg, var(--accent), var(--accent2)); box-shadow:0 0 12px var(--accent); transition:width .3s var(--ease); }
+
+.buy { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 14px; text-align:left; }
+.buy small { display:block; color:rgba(255,255,255,.7); font-weight:400; }
+.buy .r { text-align:right; white-space:nowrap; }
+#amt { display:flex; gap:6px; margin-bottom:6px; }
+#amt button { background:var(--row); box-shadow:none; border:1px solid var(--line); }
+#amt .sel { background:linear-gradient(135deg, var(--accent), var(--accent2)); border-color:transparent; }
+.skin { display:flex; gap:12px; align-items:center; }
+.skin img { width:64px; height:64px; object-fit:cover; border-radius:14px; }
+.skin div { flex:1; }
+
+#pet { margin:14px 0 0; text-align:center; }
+#pet img { display:block; width:84px; height:84px; margin:0 auto 4px; object-fit:cover; border-radius:18px; box-shadow:0 8px 24px -10px var(--accent); }
+#pet .fb { display:block; height:84px; font-size:64px; line-height:84px; }
+#pet.locked { cursor:pointer; }
+#pet.locked img, #pet.locked .fb { filter:grayscale(1) brightness(.45); }
+
+.opt { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 2px; border-bottom:1px solid var(--line); }
+.opt:last-child { border-bottom:0; }
+.opt small { display:block; }
+input[type=checkbox] { appearance:none; -webkit-appearance:none; flex:none; position:relative; width:46px; height:27px; margin:0; border-radius:99px; background:rgba(255,255,255,.18); cursor:pointer; transition:background .2s; }
+input[type=checkbox]::after { content:''; position:absolute; top:3px; left:3px; width:21px; height:21px; border-radius:50%; background:#fff; box-shadow:0 2px 6px rgba(0,0,0,.4); transition:transform .2s var(--ease); }
+input[type=checkbox]:checked { background:linear-gradient(135deg, var(--accent), var(--accent2)); }
+input[type=checkbox]:checked::after { transform:translateX(19px); }
+input[type=range] { width:150px; accent-color:var(--accent); }
+#swatches { display:flex; gap:8px; }
+.sw { width:28px; height:28px; margin:0; padding:0; border:2px solid transparent; border-radius:50%; box-shadow:none; }
+.sw.on { border-color:#fff; }
+
+.pop { position:fixed; z-index:50; pointer-events:none; font-size:22px; font-weight:800; color:#ffe27a; text-shadow:0 2px 10px rgba(0,0,0,.6); animation:rise .8s forwards; }
+.pop.crit { color:#ff6b6b; font-size:26px; }
+@keyframes rise { to { transform:translateY(-80px); opacity:0; } }
+#toast { position:fixed; bottom:24px; left:50%; z-index:100; padding:12px 20px; border-radius:999px; background:rgba(25,25,45,.8); border:1px solid rgba(255,255,255,.14);
+  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:0 10px 30px rgba(0,0,0,.45);
+  opacity:0; transform:translate(-50%, 10px); pointer-events:none; transition:opacity .2s, transform .2s; }
+#toast.on { opacity:1; transform:translate(-50%, 0); }
+#gold { position:fixed; z-index:60; width:64px; height:64px; padding:0; margin:0; border-radius:50%; font-size:28px; color:#5a3d00;
+  background:radial-gradient(circle at 30% 30%, #fff3a0, #e0a800); box-shadow:0 0 30px 6px rgba(255,200,60,.55); animation:bob .8s infinite alternate; }
+@keyframes bob { to { transform:translateY(-10px) scale(1.08); } }
+#dog { position:fixed; z-index:90; width:120px; pointer-events:none; }
+#dev { display:none; position:fixed; top:64px; right:10px; z-index:99; width:220px; padding:14px; background:rgba(10,10,18,.92); border:1px solid var(--line); border-radius:14px; }
+#dev.on { display:block; }
+footer { padding:24px 12px 32px; text-align:center; font-size:13px; color:var(--dim); border-top:1px solid var(--line); }
+footer p { margin:3px 0; }
+
+#gate { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; padding:20px; }
+.gatebox { width:100%; max-width:340px; margin:0; padding:30px 24px 22px; text-align:center; }
+.gatebox h1 { margin:0 0 6px; font-size:26px; font-weight:800; letter-spacing:-.02em;
+  background:linear-gradient(135deg, #fff, var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.gatebox input { width:100%; margin:18px 0 8px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:rgba(0,0,0,.3); color:#fff; font:inherit; text-align:center; outline:none; }
+.gatebox input:focus { border-color:var(--accent); }
+.gatebox.bad { animation:shake .35s; }
+@keyframes shake { 25% { transform:translateX(-8px); } 75% { transform:translateX(8px); } }
+#pwerr { min-height:20px; margin:8px 0 0; font-size:13px; color:#ff8a8a; }
+body.locked > *:not(#gate):not(#bg) { display:none !important; }
+
+body.glass { background:#0b0b16; }
+body.glass #bg i { opacity:.7; }
+body.glass #bg i:nth-child(3) { opacity:.5; }
+body.glass .card, body.glass #top, body.glass footer {
+  background:linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.04));
+  backdrop-filter:blur(var(--blur)) saturate(190%) brightness(1.05); -webkit-backdrop-filter:blur(var(--blur)) saturate(190%) brightness(1.05);
+  border:1px solid rgba(255,255,255,.28);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5), inset 0 -1px 0 rgba(255,255,255,.1), inset 0 0 24px rgba(255,255,255,.05), 0 18px 40px -18px rgba(0,0,0,.6); }
+body.glass .card::before { content:''; position:absolute; inset:0; z-index:-1; border-radius:inherit; pointer-events:none; background:radial-gradient(120% 60% at 10% 0%, rgba(255,255,255,.22), transparent 50%); }
+body.glass .row { background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.18); box-shadow:inset 0 1px 0 rgba(255,255,255,.25); }
+body.glass button { background:linear-gradient(135deg, color-mix(in srgb, var(--accent) 60%, transparent), color-mix(in srgb, var(--accent2) 45%, transparent));
+  border:1px solid rgba(255,255,255,.3); box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 8px 20px -10px var(--accent); }
+body.glass .sw { border:2px solid transparent; }
+body.glass .sw.on { border-color:#fff; }
+body.glass #gold { border:0; background:radial-gradient(circle at 30% 30%, #fff3a0, #e0a800); }
+body.calm *, body.calm *::before, body.calm *::after { animation:none !important; transition:none !important; }
+
+/* themes: every non-modern look is just variables plus a few extras */
+.chip { width:auto; margin:0; padding:7px 11px; font-size:13px; }
+.chip.on { outline:2px solid #fff; outline-offset:2px; }
+.opt.col { flex-direction:column; align-items:stretch; }
+#themes { display:flex; flex-wrap:wrap; gap:8px; }
+.t-web2k { display:none; }
+@keyframes blink { 50% { opacity:0; } }
+
+[data-theme] #bg { display:none; }
+[data-theme] body { background:var(--bg); color:var(--text); font-family:var(--ff); font-size:var(--fs, 15px); }
+[data-theme] .card, [data-theme] .row, [data-theme] #top, [data-theme] #top > span, [data-theme] footer, [data-theme] .gatebox, [data-theme] #toast {
+  background:var(--cardbg); color:var(--text); border:var(--bd); border-radius:var(--rad, 0); box-shadow:var(--sh, none); backdrop-filter:none; -webkit-backdrop-filter:none; }
+[data-theme] .row, [data-theme] #top > span { background:var(--rowbg); box-shadow:var(--rowsh, none); }
+[data-theme] #face { border:var(--bd); border-radius:var(--rad, 0); box-shadow:var(--sh, none); }
+[data-theme] .skin img, [data-theme] #pet img, [data-theme] input { border-radius:0; box-shadow:none; }
+[data-theme] button { background:var(--btnbg); color:var(--btnfg); border:var(--btnbd); border-radius:var(--btnrad, 0); box-shadow:var(--btnsh, none); font-family:inherit; transition:none; }
+[data-theme] button:hover:not(:disabled) { background:var(--btnhov, var(--btnbg)); filter:none; transform:none; }
+[data-theme] button:active:not(:disabled) { transform:var(--press, none); box-shadow:var(--btnshp, var(--btnsh, none)); }
+[data-theme] #amt button { background:var(--rowbg); color:var(--text); }
+[data-theme] #amt .sel, [data-theme] .chip.on { background:var(--btnon, var(--accent)); color:var(--btnonfg, var(--btnfg)); }
+[data-theme] .buy small { color:inherit; opacity:.75; }
+[data-theme] .card > h2, [data-theme] #left > h2:first-child, [data-theme] .gatebox h1 {
+  background:none; color:var(--hc, var(--text)); font-family:var(--hf, inherit); font-size:var(--hs, 16px); letter-spacing:var(--hls, 0); text-transform:var(--htr, none); text-shadow:var(--hts, none); }
+[data-theme] #left > h2:first-child, [data-theme] .gatebox h1 { font-size:var(--ts, 26px); }
+[data-theme] .bar { border:var(--bd); border-radius:0; background:var(--rowbg); box-shadow:none; }
+[data-theme] .bar i { border-radius:0; background:var(--accent); box-shadow:none; }
+[data-theme] input[type=checkbox] { background:#8a8a8a; }
+[data-theme] input[type=checkbox]:checked { background:var(--on, var(--accent)); }
+[data-theme] .pop { color:var(--popc, var(--accent)); font-family:var(--hf, inherit); }
+[data-theme] small, [data-theme] .dim { color:var(--dim); }
+
+[data-theme=win95] { --bg:#008080; --ff:Tahoma,'MS Sans Serif',Verdana,sans-serif; --fs:13px; --text:#000; --dim:#404040; --line:#808080;
+  --cardbg:#c0c0c0; --rowbg:#fff; --bd:2px solid #c0c0c0;
+  --sh:inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+  --rowsh:inset 1px 1px #808080, inset -1px -1px #fff, inset 2px 2px #0a0a0a, inset -2px -2px #dfdfdf;
+  --btnbg:#c0c0c0; --btnfg:#000; --btnbd:2px solid #c0c0c0; --btnsh:var(--sh);
+  --btnshp:inset -1px -1px #fff, inset 1px 1px #0a0a0a, inset -2px -2px #dfdfdf, inset 2px 2px #808080;
+  --btnon:#000080; --btnonfg:#fff; --on:#000080; --accent:#000080; --hs:13px; --ts:22px; --popc:#fff; }
+[data-theme=win95] .card { padding:10px; }
+[data-theme=win95] .card > h2 { margin:-8px -8px 10px; padding:3px 6px; background:#000080; color:#fff; }
+[data-theme=win95] button:disabled { color:#808080; opacity:1; text-shadow:1px 1px #fff; }
+[data-theme=win95] #left > h2:first-child, [data-theme=win95] #gain, [data-theme=win95] #left > .dim { color:#fff; }
+
+[data-theme=mono] { --bg:#fff; --ff:ui-monospace,'SF Mono',Menlo,Consolas,monospace; --fs:14px; --text:#000; --dim:#555; --line:#000;
+  --cardbg:#fff; --rowbg:#fff; --bd:2px solid #000; --btnbg:#000; --btnfg:#fff; --btnbd:2px solid #000; --btnhov:#ff3b00; --btnon:#ff3b00;
+  --accent:#ff3b00; --hs:15px; --htr:uppercase; --ts:24px; --popc:#ff3b00; }
+
+[data-theme=arcade] { --bg:#0d0221; --ff:'Press Start 2P','Courier New',monospace; --fs:10px; --text:#fff6a8; --dim:#9fa8ff; --line:#00e5ff;
+  --cardbg:#1b1038; --rowbg:#2a1a55; --bd:4px solid #00e5ff; --sh:4px 4px 0 #ff2d95;
+  --btnbg:#ff2d95; --btnfg:#fff; --btnbd:4px solid #fff; --btnsh:4px 4px 0 #000; --btnshp:none; --press:translate(4px,4px);
+  --btnhov:#00b8d0; --btnon:#00e5ff; --btnonfg:#000; --accent:#ffe14d; --on:#ff2d95; --hs:12px; --htr:uppercase; --hc:#ffe14d; --ts:18px; --popc:#ffe14d; }
+[data-theme=arcade] body { line-height:1.9; }
+[data-theme=arcade] body::after { content:''; position:fixed; inset:0; z-index:2000; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(0,0,0,.2) 0 2px, transparent 2px 4px); }
+[data-theme=arcade] img { image-rendering:pixelated; }
+
+[data-theme=web2k] { --bg:#000080 repeating-linear-gradient(45deg,#000080 0 12px,#0a0aa0 12px 24px); --ff:Verdana,Geneva,sans-serif; --fs:14px;
+  --text:#000; --dim:#444; --line:#808080; --cardbg:#ffffcc; --rowbg:#fff; --bd:4px ridge #c0c0c0;
+  --btnbg:#ddd; --btnfg:#000; --btnbd:3px outset #eee; --btnhov:#fff; --btnon:#ffcc00; --btnonfg:#000;
+  --accent:#0000ee; --hf:'Times New Roman',serif; --hs:20px; --hc:#c00; --ts:30px; --popc:#ff0; }
+[data-theme=web2k] body { color:#ff0; }
+[data-theme=web2k] #left > h2:first-child { color:#ff0; text-shadow:2px 2px #f0f; }
+[data-theme=web2k] .card > h2 { text-align:center; text-decoration:underline; }
+[data-theme=web2k] #gain, [data-theme=web2k] #left > .dim, [data-theme=web2k] #pet small { color:#fff; }
+[data-theme=web2k] footer { background:none; border:0; color:#fff; }
+[data-theme=web2k] .t-web2k { display:block; }
+[data-theme=web2k] .t-web2k b { padding:0 6px; background:#000; color:#0f0; font-family:monospace; }
+
+[data-theme=paper] { --bg:#efe9dc; --ff:Georgia,'Times New Roman',serif; --fs:16px; --text:#111; --dim:#555; --line:#111;
+  --cardbg:transparent; --rowbg:#e4dccb; --bd:1px solid #111; --btnbg:#111; --btnfg:#efe9dc; --btnbd:1px solid #111; --btnhov:#8b0000; --btnon:#8b0000;
+  --accent:#111; --on:#8b0000; --hf:'Playfair Display',Georgia,serif; --hs:20px; --htr:uppercase; --ts:36px; --popc:#8b0000; }
+[data-theme=paper] .card { border-width:3px 0 1px; border-style:double; padding:14px 2px; }
+[data-theme=paper] .card > h2 { font-weight:900; border-bottom:1px solid #111; padding-bottom:4px; }
+[data-theme=paper] #left > h2:first-child { font-weight:900; border-bottom:4px double #111; padding-bottom:8px; }
+[data-theme=paper] #top, [data-theme=paper] footer { background:#efe9dc; border-width:0 0 4px; border-style:double; }
+[data-theme=paper] #top > span { background:none; border:0; border-right:1px solid #111; }
+
+[data-theme=comic] { --bg:radial-gradient(#e6b800 22%,transparent 24%) 0 0/14px 14px,#ffd400; --ff:'Comic Sans MS','Comic Neue',sans-serif; --fs:15px;
+  --text:#000; --dim:#333; --line:#000; --cardbg:#fff; --rowbg:#fff3b0; --bd:4px solid #000; --sh:6px 6px 0 #000; --rowsh:3px 3px 0 #000;
+  --btnbg:#e4002b; --btnfg:#fff; --btnbd:3px solid #000; --btnsh:4px 4px 0 #000; --btnshp:none; --press:translate(4px,4px);
+  --btnhov:#0057ff; --btnon:#0057ff; --accent:#e4002b; --hf:Bangers,'Comic Sans MS',sans-serif; --hs:26px; --htr:uppercase; --hls:2px; --hc:#e4002b; --hts:2px 2px #000; --ts:40px; --popc:#ffe600; }
+[data-theme=comic] button { font-family:Bangers,'Comic Sans MS',sans-serif; font-weight:400; font-size:18px; letter-spacing:1px; }
+[data-theme=comic] .pop { font-size:38px; font-weight:400; -webkit-text-stroke:2px #000; text-shadow:3px 3px #000; }
+
+[data-theme=paint] { --bg:#fff; --ff:'Permanent Marker','Comic Sans MS',cursive; --fs:16px; --text:#111; --dim:#555; --line:#111;
+  --cardbg:#fff; --rowbg:#fffbd0; --bd:3px solid #111; --rad:14px 40px 12px 36px / 36px 12px 40px 14px;
+  --btnbg:#e11d1d; --btnfg:#fff; --btnbd:3px solid #111; --btnrad:255px 15px 225px 15px / 15px 225px 15px 255px;
+  --btnhov:#1d3be1; --btnon:#1d3be1; --accent:#e11d1d; --on:#1d3be1; --hs:20px; --hc:#1d3be1; --ts:34px; --popc:#e11d1d; }
+[data-theme=paint] .card:nth-of-type(odd) { transform:rotate(-.4deg); }
+[data-theme=paint] .card:nth-of-type(even) { transform:rotate(.3deg); }
+[data-theme=paint] .bar i { background:repeating-linear-gradient(45deg,#e11d1d 0 6px,#ffd400 6px 12px); }
+
+[data-theme=term] { --bg:#000; --ff:ui-monospace,Menlo,Consolas,'Courier New',monospace; --fs:14px; --text:#33ff66; --dim:#1fa046; --line:#1fa046;
+  --cardbg:#000; --rowbg:#031a08; --bd:1px solid #1fa046; --btnbg:transparent; --btnfg:#33ff66; --btnbd:1px solid #33ff66; --btnhov:#33ff66;
+  --btnon:#33ff66; --btnonfg:#000; --accent:#33ff66; --hs:15px; --ts:22px; --popc:#33ff66; }
+[data-theme=term] body { text-shadow:0 0 6px rgba(51,255,102,.4); }
+[data-theme=term] button { text-align:left; }
+[data-theme=term] button:hover:not(:disabled) { color:#000; }
+[data-theme=term] button:not(.buy):not(#gold)::before { content:'> '; }
+[data-theme=term] #left > h2:first-child::before { content:'$ '; }
+[data-theme=term] #left > h2:first-child::after { content:'_'; animation:blink 1s steps(2) infinite; }
+
+[data-theme=brutal] { --bg:#fff4d6; --ff:system-ui,'Helvetica Neue',Arial,sans-serif; --fs:15px; --text:#000; --dim:#333; --line:#000;
+  --cardbg:#fff; --rowbg:#ffe14d; --bd:3px solid #000; --sh:6px 6px 0 #000; --rowsh:3px 3px 0 #000;
+  --btnbg:#ff7ac6; --btnfg:#000; --btnbd:3px solid #000; --btnsh:4px 4px 0 #000; --btnshp:none; --press:translate(4px,4px);
+  --btnhov:#ffe14d; --btnon:#6bf2a6; --accent:#ff7ac6; --on:#ff7ac6; --hs:20px; --htr:uppercase; --ts:32px; --popc:#ff3b8b; }
+[data-theme=brutal] body, [data-theme=brutal] button { font-weight:800; }
+
+[data-theme=nordic] { --bg:#fff; --ff:system-ui,'Helvetica Neue',Arial,sans-serif; --fs:15px; --text:#0b2a5b; --dim:#6b82a8; --line:#d3deee;
+  --cardbg:#fff; --rowbg:#f3f7fc; --bd:1px solid #d3deee; --btnbg:#003580; --btnfg:#fff; --btnbd:0; --btnhov:#0a4cb3; --btnon:#0a4cb3;
+  --accent:#003580; --hs:15px; --ts:28px; --popc:#003580; }
+[data-theme=nordic] .card { padding:24px; }
+[data-theme=nordic] .row, [data-theme=nordic] #top > span { border:0; }
+[data-theme=nordic] .bar { height:4px; border:0; background:#e3ecf8; }
+
+@media (max-width:800px) {
+  main { flex-direction:column; }
+  #left, #right { width:100%; }
+  #left { position:static; height:auto; padding:24px 16px 8px; }
+  #right { padding:8px 16px 24px; }
+}
+</style>
+</head>
+<body class="locked">
+<div id="bg"><i></i><i></i><i></i></div>
+
+<div id="gate">
+  <div class="gatebox card">
+    <h1>Koponen Clicker</h1>
+    <p class="dim">Enter the password to play</p>
+    <input id="pw" type="password" placeholder="Password" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button id="unlock">Unlock</button>
+    <p id="pwerr"></p>
+  </div>
+</div>
+
+<div id="top">
+  <span id="bank"><b id="coins">0</b> koponen</span>
+  <span><b id="ps">0</b>/sec</span>
+  <span id="fx">normal</span>
+  <span>prestige <b id="ptop">0</b></span>
+  <button id="gear">Settings</button>
+</div>
+
+<main>
+  <section id="left">
+    <h2>Koponen Clicker</h2>
+    <img id="face" alt="Koponen" draggable="false"
+      src="https://pbs.twimg.com/profile_images/1805225186213376000/XRYPINlS_400x400.jpg">
+    <h2 id="gain">+1</h2>
+    <p class="dim">click him, or hit space</p>
+    <div id="pet" class="locked">
+      <img src="simo.png" alt="Simo">
+      <small id="petnote"></small>
+    </div>
+    <div class="card" id="stats"></div>
+  </section>
+
+  <section id="right">
+    <div class="card">
+      <h2>Shop</h2>
+      <div id="amt">
+        <button data-n="1" class="sel">x1</button>
+        <button data-n="10">x10</button>
+        <button data-n="max">Max</button>
+      </div>
+      <div id="shop"></div>
+      <button id="petbuy" class="buy">
+        <span>Simo, the pet<small>Clicks for you once a second</small></span>
+        <span class="r" id="petcost">300</span>
+      </button>
+    </div>
+
+    <div class="card">
+      <h2>Abilities</h2>
+      <button id="boost">Boost</button>
+      <small>Doubles click power for 10s, 30s cooldown after that.</small>
+      
+    </div>
+
+    <div class="card">
+      <h2>Daily reward</h2>
+      <p id="dtext" class="dim"></p>
+      <button id="daily">Claim</button>
+    </div>
+
+    <div class="card"><h2>Quests</h2><div id="quests"></div></div>
+    <div class="card"><h2>Skins</h2><div id="skins"></div></div>
+
+    <div class="card">
+      <h2>Prestige</h2>
+      <p class="dim">Reset coins and upgrades for a permanent +25% on everything you earn.</p>
+      <div class="stat"><span>Level</span><b id="pcount">0</b></div>
+      <div class="stat"><span>Bonus</span><b id="pmult">x1.00</b></div>
+      <div class="stat"><span>Cost</span><b id="pneed"></b></div>
+      <button id="prestige" style="background:#8246bb">Prestige</button>
+    </div>
+
+    <div class="card"><h2>Achievements</h2><div id="ach"></div></div>
+
+    <div class="card" id="settings">
+      <h2>Settings</h2>
+      <div class="opt col"><span>Theme</span><div id="themes"></div></div>
+      <label class="opt" id="glassRow"><span>Liquid glass<small>Frosted, see-through panels</small></span><input type="checkbox" id="optGlass"></label>
+      <label class="opt" id="blurRow"><span>Glass blur</span><input type="range" id="optBlur" min="0" max="30"></label>
+      <div class="opt" id="accentRow"><span>Accent color</span><div id="swatches"></div></div>
+      <label class="opt"><span>Sound</span><input type="checkbox" id="optSound"></label>
+      <label class="opt"><span>Click popups</span><input type="checkbox" id="optPops"></label>
+      <label class="opt"><span>Animations</span><input type="checkbox" id="optMotion"></label>
+      <button id="lock">Lock game</button>
+    </div>
+
+    <div class="card">
+      <h2>Save</h2>
+      <button id="save">Save now</button>
+      <button id="load">Reload last save</button>
+      <button id="export">Export to file</button>
+      <button id="import">Import from file</button>
+      <input type="file" id="file" accept=".json" hidden>
+      <small id="saved">Autosaves every 5 seconds.</small>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>85% made with love by humans for humans on earth</p>
+  <p>15% made by claude AI</p>
+  <p>thanks miska,julle</p>
+  <p class="t-web2k">Best viewed in Netscape Navigator. You are visitor #<b id="visits">001337</b></p>
+</footer>
+
+<button id="gold" hidden title="Catch it">K</button>
+<div id="toast"></div>
+<img id="dog" src="simo.png" alt="" hidden>
+
+<div id="dev">
+  <b>Dev</b>
+  <button data-d="1e5">+100K</button>
+  <button data-d="1e7">+10M</button>
+  <button data-d="1e10">+10B</button>
+  <button id="wipe">Wipe save</button>
+  <button id="devclose">Close</button>
+</div>
+
+<script>
+const KEY = 'koponen.save';
+const HOUR = 36e5;
+const FACE = $('face').src;
+function $(id) { return document.getElementById(id); }
+
+const shop = [
+  { id:'tap',  name:'Sharper clicks', base:10,    rate:1.5, click:1 },
+  { id:'bot',  name:'Intern',         base:50,    rate:1.7, auto:1 },
+  { id:'big',  name:'Big clicks',     base:500,   rate:1.8, click:10 },
+  { id:'farm', name:'Koponen farm',   base:1000,  rate:1.9, auto:10 },
+  { id:'luck', name:'Lucky streak',   base:2000,  rate:2.2, crit:1, max:25 },
+  { id:'lab',  name:'Math lab',       base:30000, rate:2.0, auto:150 },
+];
+
+// skins are just filters on the one image, so nothing else gets hotlinked
+const skinList = [
+  { name:'Default', css:'',                                              cost:0 },
+  { name:'Catboy',  css:'hue-rotate(300deg) saturate(1.6)',              cost:200 },
+  { name:'Cool',    css:'hue-rotate(180deg) contrast(1.2)',              cost:300 },
+  { name:'Black',   css:'grayscale(1) brightness(.45) contrast(1.4)',    cost:500 },
+  { name:'Golden',  css:'sepia(1) saturate(4) brightness(1.1)',          cost:5000 },
+  { name:'Alien',   css:'hue-rotate(90deg) saturate(2.2)',               cost:10000 },
+  { name:'Ghost',   css:'invert(1) grayscale(1) opacity(.8)',            cost:50000 },
+];
+
+const quests = [
+  { id:'click100',  name:'Beginner Clicker', desc:'Click 100 times',          goal:100,    reward:250,   val:() => g.clicks },
+  { id:'earn1000',  name:'Money Maker',      desc:'Earn 1,000 total',         goal:1e3,    reward:500,   val:() => g.total },
+  { id:'auto5',     name:'Automation',       desc:'Reach 5 per second',       goal:5,      reward:1000,  val:() => auto() },
+  { id:'click1000', name:'Click Master',     desc:'Click 1,000 times',        goal:1000,   reward:2500,  val:() => g.clicks },
+  { id:'crit50',    name:'Lucky',            desc:'Land 50 critical clicks',  goal:50,     reward:5000,  val:() => g.crits },
+  { id:'earn100k',  name:'Rich Koponen',     desc:'Earn 100,000 total',       goal:1e5,    reward:10000, val:() => g.total },
+  { id:'gold5',     name:'Gold digger',      desc:'Catch 5 golden Koponen',   goal:5,      reward:20000, val:() => g.golds },
+];
+
+const ach = [
+  ['steps',  'First steps',     'Earn 100 total',            () => g.total >= 100],
+  ['rich',   'Getting rich',    'Earn 1,000 total',          () => g.total >= 1e3],
+  ['mil',    'Millionaire',     'Earn 1 million total',      () => g.total >= 1e6],
+  ['addict', 'Click addict',    'Click 10,000 times',        () => g.clicks >= 1e4],
+  ['king',   'Automation king', 'Reach 100 per second',      () => auto() >= 100],
+  ['reborn', 'Reborn',          'Prestige once',             () => g.prestige >= 1],
+  ['legend', 'Legend',          'Earn 100 million total',    () => g.total >= 1e8],
+  ['rush',   'Gold rush',       'Catch 10 golden Koponen',   () => g.golds >= 10],
+  ['stack',  'Fully stacked',   'Own every upgrade',         () => shop.every(u => g.lv[u.id] > 0)],
+];
+
+const fresh = () => ({
+  coins:0, total:0, clicks:0, crits:0, golds:0, time:0,
+  lv: Object.fromEntries(shop.map(u => [u.id, 0])),
+  prestige:0, skin:0, owned:[0], quests:[], ach:[],
+  boostEnd:0, boostReady:0, frenzyEnd:0, lastDaily:0,
+  sound:true, egg:false, pet:false, savedAt:Date.now(),
+});
+
+let g = fresh();
+let buyAmt = 1;
+let wiping = false;
+let started = false;
+let away = 0;
+let toastTimer;
+
+const now = () => Date.now();
+const sumOf = (key, start) => shop.reduce((s, u) => s + (u[key] || 0) * g.lv[u.id], start);
+const power = () => sumOf('click', 1);
+const auto = () => sumOf('auto', 0);
+const critChance = () => sumOf('crit', 5) / 100;
+const mult = () => 1 + g.prestige * 0.25;
+const need = () => 1e6 * 2 ** g.prestige;
+const boosted = () => now() < g.boostEnd;
+const frenzy = () => now() < g.frenzyEnd ? 5 : 1;
+
+const suffix = ['', 'K', 'M', 'B', 'T', 'Q'];
+function fmt(n) {
+  if (!isFinite(n)) return '0';
+  let i = 0;
+  while (n >= 1000 && i < suffix.length - 1) { n /= 1000; i++; }
+  return i ? n.toFixed(2) + suffix[i] : Math.floor(n).toLocaleString();
+}
+
+function earn(n) {
+  if (!(n > 0) || !isFinite(n)) return;
+  g.coins += n;
+  g.total += n;
+}
+
+function say(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('on'), 2200);
+}
+
+let audio;
+function blip(freq) {
+  if (!g.sound) return;
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  const o = audio.createOscillator(), v = audio.createGain();
+  o.frequency.value = freq;
+  v.gain.value = 0.04;
+  o.connect(v);
+  v.connect(audio.destination);
+  o.start();
+  o.stop(audio.currentTime + 0.05);
+}
+
+function pop(x, y, text, crit) {
+  if (!prefs.pops) return;
+  const el = document.createElement('div');
+  el.className = crit ? 'pop crit' : 'pop';
+  el.textContent = text;
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  document.body.append(el);
+  setTimeout(() => el.remove(), 800);
+}
+
+// only touch the dom when the markup actually changed, otherwise buttons get replaced mid-click
+function put(el, html) {
+  if (el._h === html) return;
+  el.innerHTML = html;
+  el._h = html;
+}
+
+function clickGain() {
+  const crit = Math.random() < critChance();
+  let n = power() * mult() * frenzy();
+  if (boosted()) n *= 2;
+  if (crit) { n *= 5; g.crits++; }
+  return { n: Math.floor(n), crit };
+}
+
+function tap(x, y) {
+  const { n, crit } = clickGain();
+  earn(n);
+  g.clicks++;
+  pop(x, y, (crit ? critText() + ' +' : '+') + fmt(n), crit);
+  blip(crit ? 780 : 520);
+  draw();
+}
+
+// simo the pet
+const PET_COST = 300;
+let petTime = 0;
+
+function petTap(times) {
+  let sum = 0, crit = false;
+  for (let i = 0; i < times; i++) {
+    const c = clickGain();
+    sum += c.n;
+    crit = crit || c.crit;
+  }
+  earn(sum);
+  g.clicks += times;
+  if (document.hidden) return;
+  const img = $('pet').firstElementChild;
+  const r = img.getBoundingClientRect();
+  if (prefs.motion) img.animate([{ transform:'translateY(0)' }, { transform:'translateY(-14px)' }, { transform:'translateY(0)' }], 300);
+  pop(r.left + r.width / 2, r.top, (crit ? critText() + ' +' : '+') + fmt(sum), crit);
+}
+
+function buyPet() {
+  if (g.pet) return;
+  if (g.coins < PET_COST) return say('Simo costs ' + fmt(PET_COST) + ' koponen');
+  g.coins -= PET_COST;
+  g.pet = true;
+  say('Simo joined the team');
+  draw();
+  save();
+}
+
+// shop
+const cost = (u, n) => Math.floor(u.base * u.rate ** g.lv[u.id] * (u.rate ** n - 1) / (u.rate - 1));
+
+function maxAffordable(u) {
+  let n = 0;
+  while (n < 1000 && cost(u, n + 1) <= g.coins) n++;
+  return n;
+}
+
+function plan(u) {
+  const left = u.max ? u.max - g.lv[u.id] : Infinity;
+  const want = buyAmt === 'max' ? Math.max(1, maxAffordable(u)) : buyAmt;
+  const n = Math.min(left, want);
+  return { n, c: n > 0 ? cost(u, n) : 0 };
+}
+
+function buy(u) {
+  const { n, c } = plan(u);
+  if (n < 1 || g.coins < c) return;
+  g.coins -= c;
+  g.lv[u.id] += n;
+  draw();
+  save();
+}
+
+function buildShop() {
+  const desc = u => u.click ? `+${u.click} per click` : u.auto ? `+${u.auto} per second` : `+${u.crit}% crit chance`;
+  $('shop').innerHTML = shop.map(u => `
+    <button class="buy" data-id="${u.id}">
+      <span>${u.name}<small>${desc(u)}</small></span>
+      <span class="r">Lv <b class="lv"></b><br><b class="c"></b></span>
+    </button>`).join('');
+}
+
+function drawShop() {
+  document.querySelectorAll('#shop .buy').forEach(b => {
+    const u = shop.find(x => x.id === b.dataset.id);
+    const { n, c } = plan(u);
+    b.querySelector('.lv').textContent = g.lv[u.id] + (u.max ? '/' + u.max : '');
+    b.querySelector('.c').textContent = n < 1 ? 'maxed' : fmt(c) + (n > 1 ? ` (x${n})` : '');
+    b.disabled = n < 1 || g.coins < c;
+  });
+}
+
+// abilities and rewards
+function boost() {
+  if (now() < g.boostReady) return;
+  g.boostEnd = now() + 10000;
+  g.boostReady = now() + 40000;
+  draw();
+}
+
+function daily() {
+  if (now() - g.lastDaily < 24 * HOUR) return;
+  const r = 500 + 100 * g.prestige;
+  earn(r);
+  g.lastDaily = now();
+  say('Daily reward: ' + fmt(r));
+  draw();
+  save();
+}
+
+function claim(id) {
+  const q = quests.find(x => x.id === id);
+  if (!q || g.quests.includes(id) || q.val() < q.goal) return;
+  g.quests.push(id);
+  earn(q.reward);
+  say('Quest done, +' + fmt(q.reward));
+  draw();
+  save();
+}
+
+function pickSkin(i) {
+  const s = skinList[i];
+  if (!g.owned.includes(i)) {
+    if (g.coins < s.cost) return say('Not enough koponen');
+    g.coins -= s.cost;
+    g.owned.push(i);
+  }
+  g.skin = i;
+  draw();
+  save();
+}
+
+function ascend() {
+  if (g.coins < need()) return say('You need ' + fmt(need()) + ' koponen');
+  if (!confirm('Prestige? Coins and upgrades reset. Skins, Simo, quests, achievements and the bonus stay.')) return;
+  g.prestige++;
+  g.coins = 0;
+  shop.forEach(u => g.lv[u.id] = 0);
+  g.boostEnd = g.boostReady = g.frenzyEnd = 0;
+  say('Prestige ' + g.prestige);
+  draw();
+  save();
+}
+
+function checkAch() {
+  ach.forEach(([id, name, , ok]) => {
+    if (g.ach.includes(id) || !ok()) return;
+    g.ach.push(id);
+    earn(100);
+    say('Achievement: ' + name);
+  });
+}
+
+// golden koponen, shows up every 45 to 120 seconds and sticks around for 8
+function scheduleGold() {
+  setTimeout(() => {
+    const el = $('gold');
+    el.style.left = 10 + Math.random() * 75 + 'vw';
+    el.style.top = 15 + Math.random() * 65 + 'vh';
+    el.hidden = false;
+    setTimeout(() => { el.hidden = true; scheduleGold(); }, 8000);
+  }, 45000 + Math.random() * 75000);
+}
+
+function catchGold() {
+  $('gold').hidden = true;
+  g.golds++;
+  if (Math.random() < 0.5) {
+    const n = Math.floor(Math.max(200, auto() * mult() * 90));
+    earn(n);
+    say('Golden Koponen! +' + fmt(n));
+  } else {
+    g.frenzyEnd = now() + 12000;
+    say('Frenzy! x5 for 12 seconds');
+  }
+  draw();
+}
+
+function dog() {
+  const d = $('dog');
+  d.hidden = false;
+  const iv = setInterval(() => {
+    d.style.left = Math.random() * (innerWidth - 120) + 'px';
+    d.style.top = Math.random() * (innerHeight - 120) + 'px';
+  }, 150);
+  setTimeout(() => { clearInterval(iv); d.hidden = true; }, 30000);
+  say('Simo has entered the chat');
+}
+
+// drawing
+function draw() {
+  checkAch();
+  const t = now();
+
+  $('coins').textContent = fmt(g.coins);
+  $('ps').textContent = fmt(auto() * mult() * frenzy());
+  $('ptop').textContent = $('pcount').textContent = g.prestige;
+  $('pmult').textContent = 'x' + mult().toFixed(2);
+  $('pneed').textContent = fmt(need());
+  $('gain').textContent = '+' + fmt(power() * mult() * frenzy() * (boosted() ? 2 : 1)) + ' per click';
+  $('optSound').checked = g.sound;
+  $('face').style.filter = skinList[g.skin].css;
+
+  const secs = ms => Math.ceil(ms / 1000);
+  const tags = [];
+  const b = $('boost');
+  if (t < g.frenzyEnd) tags.push('frenzy ' + secs(g.frenzyEnd - t) + 's');
+  if (t < g.boostEnd) {
+    tags.push('boost ' + secs(g.boostEnd - t) + 's');
+    b.textContent = 'Boost active, ' + secs(g.boostEnd - t) + 's';
+  } else if (t < g.boostReady) {
+    tags.push('cooldown');
+    b.textContent = 'Cooldown, ' + secs(g.boostReady - t) + 's';
+  } else {
+    b.textContent = 'Activate x2 boost';
+  }
+  b.disabled = t < g.boostReady;
+  $('fx').textContent = tags.join(' / ') || 'normal';
+
+  const left = 24 * HOUR - (t - g.lastDaily);
+  $('daily').disabled = left > 0;
+  $('dtext').textContent = 'Reward: ' + fmt(500 + 100 * g.prestige) + ' koponen. ' +
+    (left > 0 ? `Next in ${Math.floor(left / HOUR)}h ${Math.floor(left % HOUR / 6e4)}m` : 'Ready!');
+
+  drawShop();
+
+  $('pet').classList.toggle('locked', !g.pet);
+  $('petnote').textContent = g.pet ? 'Simo is clicking for you' : 'Tap Simo to adopt him for ' + fmt(PET_COST);
+  $('petbuy').disabled = g.pet || g.coins < PET_COST;
+  $('petcost').textContent = g.pet ? 'Owned' : fmt(PET_COST);
+
+  const rows = [
+    ['Total clicks', fmt(g.clicks)],
+    ['Total earned', fmt(g.total)],
+    ['Crits', fmt(g.crits)],
+    ['Crit chance', Math.round(critChance() * 100) + '%'],
+    ['Per click', fmt(power() * mult())],
+    ['Per second', fmt(auto() * mult())],
+    ['Golden caught', g.golds],
+    ['Play time', Math.floor(g.time / 60) + 'm ' + Math.floor(g.time % 60) + 's'],
+    ['Last offline gain', away ? '+' + fmt(away) : '0'],
+  ];
+  put($('stats'), '<h2>Stats</h2>' + rows.map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join(''));
+
+  put($('quests'), quests.map(q => {
+    const v = Math.min(q.val(), q.goal);
+    const done = v >= q.goal, got = g.quests.includes(q.id);
+    return `<div class="row"><b>${q.name}</b><small>${q.desc}</small>
+      <div class="bar"><i style="width:${v / q.goal * 100}%"></i></div>
+      <small>${fmt(v)} / ${fmt(q.goal)}, reward ${fmt(q.reward)}</small>
+      <button data-q="${q.id}" ${done && !got ? '' : 'disabled'}>${got ? 'Claimed' : done ? 'Claim' : 'In progress'}</button></div>`;
+  }).join(''));
+
+  put($('skins'), skinList.map((s, i) => {
+    const label = !g.owned.includes(i) ? 'Buy ' + fmt(s.cost) : g.skin === i ? 'Equipped' : 'Equip';
+    return `<div class="row skin"><img src="${FACE}" style="filter:${s.css}" alt="">
+      <div><b>${s.name} Koponen</b><button data-s="${i}">${label}</button></div></div>`;
+  }).join(''));
+
+  put($('ach'), ach.map(([id, name, desc]) => {
+    const got = g.ach.includes(id);
+    return `<div class="row ach${got ? ' got' : ''}"><b>${name}</b><small>${desc}</small></div>`;
+  }).join(''));
+
+  if (g.coins >= 1e6 && !g.egg) { g.egg = true; dog(); }
+}
+
+// saving
+function save() {
+  if (wiping || !started) return;
+  g.savedAt = now();
+  try {
+    localStorage.setItem(KEY, JSON.stringify(g));
+    $('saved').textContent = 'Saved ' + new Date().toLocaleTimeString();
+  } catch (e) {
+    $('saved').textContent = 'Could not save';
+  }
+}
+
+function load(raw) {
+  let s;
+  try { s = JSON.parse(raw); } catch (e) { return false; }
+  if (!s || typeof s !== 'object') return false;
+  const d = fresh();
+  for (const k in d) {
+    if (s[k] == null || typeof s[k] !== typeof d[k]) continue;
+    if (typeof d[k] === 'number' && !isFinite(s[k])) continue;
+    d[k] = s[k];
+  }
+  shop.forEach(u => d.lv[u.id] = Math.max(0, Math.floor(+d.lv[u.id]) || 0));
+  if (!d.owned.includes(d.skin)) d.skin = 0;
+  g = d;
+  return true;
+}
+
+function exportSave() {
+  save();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(g, null, 2)], { type:'application/json' }));
+  a.download = 'koponen-save.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// settings live apart from the save, so wiping a save keeps your look
+const PREFS_KEY = 'koponen.prefs';
+const accents = {
+  violet:['#7c6cff', '#c06cff'], blue:['#3b9cff', '#6c8cff'], green:['#2fd08a', '#5ae0c0'],
+  pink:['#ff5fa2', '#ff8f6c'], gold:['#ffb02e', '#ff7a3d'],
+};
+const themes = {
+  modern:'Modern', win95:'Windows 95', mono:'Flat mono', arcade:'Arcade', web2k:'Early 2000s', paper:'Newspaper',
+  comic:'Comic book', paint:'MS Paint', term:'Terminal', brutal:'Brutalist', nordic:'Nordic',
+};
+
+// the crit popup word changes with the theme
+function critText() {
+  return { comic:'POW!', arcade:'COMBO!', paint:'WOW!!', web2k:'COOL!', paper:'EXTRA!', win95:'ERROR!', brutal:'BAM!' }[prefs.theme] || 'CRIT';
+}
+
+const prefs = {
+  theme:'modern', glass:false, blur:18, accent:'violet', pops:true,
+  motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
+};
+
+function applyPrefs() {
+  const [a, b] = accents[prefs.accent];
+  const root = document.documentElement.style;
+  root.setProperty('--accent', a);
+  root.setProperty('--accent2', b);
+  root.setProperty('--blur', prefs.blur + 'px');
+  const modern = prefs.theme === 'modern';
+  if (modern) document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.dataset.theme = prefs.theme;
+  document.body.classList.toggle('glass', prefs.glass && modern);
+  $('glassRow').hidden = $('accentRow').hidden = !modern;
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.t === prefs.theme));
+  document.body.classList.toggle('calm', !prefs.motion);
+  $('optGlass').checked = prefs.glass;
+  $('optBlur').value = prefs.blur;
+  $('blurRow').hidden = !(prefs.glass && modern);
+  $('optPops').checked = prefs.pops;
+  $('optMotion').checked = prefs.motion;
+  document.querySelectorAll('.sw').forEach(sw => sw.classList.toggle('on', sw.dataset.a === prefs.accent));
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {}
+}
+
+function initPrefs() {
+  $('themes').innerHTML = Object.keys(themes).map(k => `<button class="chip" data-t="${k}">${themes[k]}</button>`).join('');
+  $('swatches').innerHTML = Object.keys(accents).map(k =>
+    `<button class="sw" data-a="${k}" title="${k}" style="background:linear-gradient(135deg, ${accents[k][0]}, ${accents[k][1]})"></button>`
+  ).join('');
+  try {
+    const s = JSON.parse(localStorage.getItem(PREFS_KEY));
+    if (s && typeof s === 'object') {
+      if (typeof s.glass === 'boolean') prefs.glass = s.glass;
+      if (typeof s.pops === 'boolean') prefs.pops = s.pops;
+      if (typeof s.motion === 'boolean') prefs.motion = s.motion;
+      if (accents[s.accent]) prefs.accent = s.accent;
+      if (themes[s.theme]) prefs.theme = s.theme;
+      if (Number.isFinite(s.blur)) prefs.blur = Math.min(30, Math.max(0, s.blur));
+    }
+  } catch (e) {}
+  applyPrefs();
+}
+
+$('optGlass').addEventListener('change', e => { prefs.glass = e.target.checked; applyPrefs(); });
+$('optBlur').addEventListener('input', e => { prefs.blur = +e.target.value; applyPrefs(); });
+$('optPops').addEventListener('change', e => { prefs.pops = e.target.checked; applyPrefs(); });
+$('optMotion').addEventListener('change', e => { prefs.motion = e.target.checked; applyPrefs(); });
+$('optSound').addEventListener('change', e => { g.sound = e.target.checked; save(); });
+$('swatches').addEventListener('click', e => {
+  if (e.target.dataset.a) { prefs.accent = e.target.dataset.a; applyPrefs(); }
+});
+$('themes').addEventListener('click', e => {
+  if (e.target.dataset.t) { prefs.theme = e.target.dataset.t; applyPrefs(); }
+});
+$('gear').addEventListener('click', () => $('settings').scrollIntoView({ behavior:'smooth' }));
+
+// events
+$('face').addEventListener('click', e => tap(e.clientX, e.clientY));
+$('gold').addEventListener('click', catchGold);
+$('boost').addEventListener('click', boost);
+$('daily').addEventListener('click', daily);
+$('prestige').addEventListener('click', ascend);
+$('petbuy').addEventListener('click', buyPet);
+$('pet').addEventListener('click', buyPet);
+
+// if simo.png can't load, show a dog instead of nothing
+const simo = $('pet').firstElementChild;
+function noSimo() {
+  const s = document.createElement('span');
+  s.className = 'fb';
+  s.textContent = '🐶';
+  simo.replaceWith(s);
+}
+simo.addEventListener('error', noSimo);
+if (simo.complete && !simo.naturalWidth) noSimo();
+
+$('save').addEventListener('click', () => { save(); say('Saved'); });
+$('export').addEventListener('click', exportSave);
+$('import').addEventListener('click', () => $('file').click());
+
+$('load').addEventListener('click', () => {
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) {}
+  say(raw && load(raw) ? 'Save loaded' : 'Nothing to load');
+  draw();
+});
+
+$('file').addEventListener('change', e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  f.text().then(txt => {
+    if (!load(txt)) return say('That is not a valid save');
+    save();
+    draw();
+    say('Save imported');
+  });
+});
+
+$('amt').addEventListener('click', e => {
+  const v = e.target.dataset.n;
+  if (!v) return;
+  buyAmt = v === 'max' ? v : +v;
+  document.querySelectorAll('#amt button').forEach(b => b.classList.toggle('sel', b === e.target));
+  draw();
+});
+
+$('shop').addEventListener('click', e => {
+  const b = e.target.closest('.buy');
+  if (b) buy(shop.find(u => u.id === b.dataset.id));
+});
+$('quests').addEventListener('click', e => { if (e.target.dataset.q) claim(e.target.dataset.q); });
+$('skins').addEventListener('click', e => { if (e.target.dataset.s) pickSkin(+e.target.dataset.s); });
+
+$('dev').addEventListener('click', e => {
+  if (e.target.dataset.d) { earn(+e.target.dataset.d); draw(); }
+});
+$('wipe').addEventListener('click', () => {
+  if (!confirm('Delete your save?')) return;
+  wiping = true;
+  localStorage.removeItem(KEY);
+  location.reload();
+});
+
+// five quick taps on the coin counter toggles the dev menu, for touch screens
+let devTaps = 0, devTimer;
+$('bank').addEventListener('click', () => {
+  clearTimeout(devTimer);
+  devTimer = setTimeout(() => devTaps = 0, 1000);
+  if (++devTaps < 5) return;
+  devTaps = 0;
+  $('dev').classList.toggle('on');
+});
+$('devclose').addEventListener('click', () => $('dev').classList.remove('on'));
+
+document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.blur(); });
+
+addEventListener('keydown', e => {
+  if (!started) return;
+  if (e.code === 'Space' && e.target === document.body) {
+    e.preventDefault();
+    if (e.repeat) return;
+    const r = $('face').getBoundingClientRect();
+    tap(r.left + r.width / 2, r.top + r.height / 2);
+  } else if (e.code === 'Backquote') {
+    $('dev').classList.toggle('on');
+  }
+});
+
+addEventListener('pagehide', save);
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+
+// boot
+function startGame() {
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) {}
+  if (raw && load(raw)) {
+    const secs = Math.min(8 * 3600, (now() - g.savedAt) / 1000);
+    away = Math.floor(secs * auto() * mult() * 0.5);
+    if (away > 0) {
+      earn(away);
+      setTimeout(() => say('Welcome back, +' + fmt(away) + ' while you were gone'), 400);
+    }
+  }
+
+  started = true;
+  buildShop();
+  draw();
+  scheduleGold();
+  setInterval(save, 5000);
+
+  let last = now();
+  setInterval(() => {
+    const t = now(), dt = Math.min((t - last) / 1000, 60);
+    last = t;
+    earn(auto() * mult() * frenzy() * dt);
+    g.time += dt;
+    if (g.pet) {
+      petTime += dt;
+      const n = Math.floor(petTime);
+      if (n > 0) { petTime -= n; petTap(n); }
+    }
+    draw();
+  }, 250);
+}
+
+// casual lock only, anyone can read the source. the password is stored as a hash so it isn't sitting there in plain text
+const LOCK_KEY = 'koponen.unlocked';
+const LOCK_HASH = '2543yqevi8e';
+
+function hash(str) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+
+function openGame() {
+  $('gate').hidden = true;
+  document.body.classList.remove('locked');
+  startGame();
+}
+
+function checkLock() {
+  let ok = false;
+  try { ok = localStorage.getItem(LOCK_KEY) === LOCK_HASH; } catch (e) {}
+  if (ok) openGame();
+  else $('pw').focus();
+}
+
+function tryPassword() {
+  const box = document.querySelector('.gatebox');
+  if (hash($('pw').value.trim().toLowerCase()) === LOCK_HASH) {
+    try { localStorage.setItem(LOCK_KEY, LOCK_HASH); } catch (e) {}
+    openGame();
+    return;
+  }
+  $('pwerr').textContent = 'Wrong password';
+  $('pw').value = '';
+  $('pw').focus();
+  box.classList.remove('bad');
+  void box.offsetWidth;
+  box.classList.add('bad');
+}
+
+$('unlock').addEventListener('click', tryPassword);
+$('pw').addEventListener('keydown', e => { if (e.key === 'Enter') tryPassword(); });
+$('lock').addEventListener('click', () => {
+  try { localStorage.removeItem(LOCK_KEY); } catch (e) {}
+  location.reload();
+});
+
+// fake visitor counter, only shown in the early 2000s theme
+try {
+  const n = (+localStorage.getItem('koponen.visits') || 1336) + 1;
+  localStorage.setItem('koponen.visits', n);
+  $('visits').textContent = String(n).padStart(6, '0');
+} catch (e) {}
+
+initPrefs();
+checkLock();
+</script>
+</body>
+</html>
